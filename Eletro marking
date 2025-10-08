@@ -1,0 +1,134 @@
+import React, { useState, useEffect } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ShoppingCart, X } from "lucide-react";
+import QRCode from "qrcode.react";
+
+export default function App() {
+  const [cart, setCart] = useState([]);
+  const [search, setSearch] = useState("");
+  const [showCart, setShowCart] = useState(false);
+  const [showPix, setShowPix] = useState(false);
+
+  const products = [
+    { id: 1, name: "Geladeira Electrolux Frost Free", price: 5599, promoPrice: 2599, description: "540L - Inox - Frost Free" },
+    { id: 2, name: "PlayStation 5", price: 5999, promoPrice: 3699, description: "Console PS5 com controle DualSense" },
+    { id: 3, name: "Micro-ondas Brastemp", price: 799, promoPrice: 599, description: "20L - Branco - Painel Digital" },
+    { id: 4, name: "Máquina de Lavar Consul", price: 2299, promoPrice: 1699, description: "11kg - Automática - Branca" },
+    { id: 5, name: "Smart TV Samsung 55'' 4K", price: 3299, promoPrice: 2499, description: "Smart TV UHD 4K com HDR" },
+    { id: 6, name: "Ar-condicionado Split LG 12000 BTUs", price: 2599, promoPrice: 1999, description: "Frio - Controle remoto - Silencioso" },
+  ];
+
+  const filteredProducts = products.filter(p =>
+    p.name.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const addToCart = (product) => {
+    setCart([...cart, product]);
+    localStorage.setItem("cart", JSON.stringify([...cart, product]));
+  };
+
+  const removeFromCart = (index) => {
+    const newCart = [...cart];
+    newCart.splice(index, 1);
+    setCart(newCart);
+    localStorage.setItem("cart", JSON.stringify(newCart));
+  };
+
+  const total = cart.reduce((acc, p) => acc + (p.promoPrice || p.price), 0);
+
+  useEffect(() => {
+    const savedCart = localStorage.getItem("cart");
+    if (savedCart) setCart(JSON.parse(savedCart));
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-6">
+      <header className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold">Eletro Market ⚡ Promoções</h1>
+        <div className="flex gap-2">
+          <Input
+            placeholder="Buscar produtos..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <Button onClick={() => setShowCart(true)}>
+            <ShoppingCart className="w-5 h-5" /> ({cart.length})
+          </Button>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {filteredProducts.map((product) => (
+          <Card key={product.id} className="shadow-lg">
+            <CardContent className="p-4">
+              <h2 className="text-lg font-semibold">{product.name}</h2>
+              <p className="text-sm text-gray-600">{product.description}</p>
+              {product.promoPrice ? (
+                <div>
+                  <p className="text-red-600 font-bold text-xl">R$ {product.promoPrice.toLocaleString()}</p>
+                  <p className="line-through text-gray-400">R$ {product.price.toLocaleString()}</p>
+                </div>
+              ) : (
+                <p className="font-bold text-xl">R$ {product.price.toLocaleString()}</p>
+              )}
+              <Button className="mt-2 w-full" onClick={() => addToCart(product)}>
+                Adicionar ao Carrinho
+              </Button>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {showCart && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center">
+          <div className="bg-white rounded-lg shadow-lg w-96 p-6 relative">
+            <button
+              className="absolute top-2 right-2"
+              onClick={() => setShowCart(false)}
+            >
+              <X />
+            </button>
+            <h2 className="text-xl font-bold mb-4">Carrinho</h2>
+            {cart.map((item, i) => (
+              <div key={i} className="flex justify-between items-center mb-2">
+                <span>{item.name}</span>
+                <span>R$ {(item.promoPrice || item.price).toLocaleString()}</span>
+                <button onClick={() => removeFromCart(i)}>❌</button>
+              </div>
+            ))}
+            <p className="font-bold mt-4">Total: R$ {total.toLocaleString()}</p>
+            <Button className="mt-2 w-full" onClick={() => setShowPix(true)}>
+              Checkout (Pix)
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {showPix && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center">
+          <div className="bg-white rounded-lg shadow-lg w-96 p-6 relative">
+            <button
+              className="absolute top-2 right-2"
+              onClick={() => setShowPix(false)}
+            >
+              <X />
+            </button>
+            <h2 className="text-xl font-bold mb-4">Pagamento via Pix</h2>
+            <p className="mb-2">Valor: <strong>R$ {total.toLocaleString()}</strong></p>
+            <p className="mb-2">Chave Pix: <strong>70663599504</strong></p>
+            <p className="mb-4">Nome: <strong>Damião</strong></p>
+            <QRCode value={`pix:70663599504?amount=${total}`} size={180} />
+            <Button
+              className="mt-4 w-full"
+              onClick={() => navigator.clipboard.writeText("70663599504")}
+            >
+              Copiar Chave Pix
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
